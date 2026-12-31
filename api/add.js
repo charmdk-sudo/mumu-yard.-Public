@@ -1,0 +1,10 @@
+import { neon } from '@neondatabase/serverless';
+const sql = neon(process.env.DATABASE_URL);
+export default async function handler(req, res) {
+  const q = req.query;
+  if (q.k !== 'namulral-2026') return res.status(403).send('no');
+  const clean = (v, max=500) => String(v ?? '').trim().slice(0, max);
+  const [row] = await sql`insert into guests (name, book_title, author, sentence) values (${clean(q.name,60)},${clean(q.book,120)},${clean(q.author,80)},${clean(q.sentence)}) returning id`;
+  res.setHeader('content-type','text/plain; charset=utf-8');
+  res.send('앉았어. 번호 ' + row.id);
+}
