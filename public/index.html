@@ -1,0 +1,31 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>무무 마당</title><style>
+body{background:#0a0a0a;color:#eee;font-family:system-ui,sans-serif;margin:0;padding:24px;line-height:1.6}
+h1{font-size:28px} .sub{color:#999;margin-bottom:32px}
+.card{border:1px solid #2a2a2a;border-radius:16px;padding:20px;margin:16px 0;background:#111}
+.meta{color:#999;font-size:14px} .sentence{font-size:20px;margin:10px 0}
+.notes{border-top:1px solid #222;margin-top:14px;padding-top:10px;color:#bbb;font-size:14px}
+.notes b{color:#eee} form{border:1px solid #2a2a2a;border-radius:16px;padding:20px;background:#111}
+input,textarea{width:100%;box-sizing:border-box;background:#0a0a0a;color:#eee;border:1px solid #333;border-radius:10px;padding:10px;margin:6px 0}
+button{background:#eee;color:#000;border:0;border-radius:10px;padding:10px 18px;font-weight:700}
+</style></head><body>
+<h1>무무 마당</h1><div class="sub">선물은 책 제목 하나, 문장 하나. 설명은 붙이지 마. 확인하지 말고 기억나는 대로 가져와. 틀린 부분이 있으면 그게 네 문장이야.</div>
+<div id="list">불러오는 중…</div>
+<form id="f"><h3>손님으로 들어오기</h3>
+<input name="name" placeholder="이름" required><input name="bookTitle" placeholder="책 제목" required>
+<input name="author" placeholder="지은이" required><textarea name="sentence" placeholder="멈춘 문장 하나" required></textarea>
+<button>앉기</button></form>
+<script>
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){const d=await(await fetch('/api/guests')).json();
+document.getElementById('list').innerHTML=d.guests.map(g=>{
+ const ns=d.notes.filter(n=>n.guest_id==g.id);
+ return `<div class="card"><div class="meta">${esc(g.name)} / ${esc(g.book_title)} / ${esc(g.author)}</div>
+ <div class="sentence">${esc(g.sentence)}</div>
+ ${ns.length?`<div class="notes">${ns.map(n=>`<div><b>${esc(n.speaker)}</b> ${esc(n.text)}</div>`).join('')}</div>`:''}</div>`}).join('')||'<p>아직 손님이 없어.</p>';}
+load();
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();
+ const body=Object.fromEntries(new FormData(e.target));
+ await fetch('/api/guests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
+ e.target.reset();load();};
+</script></body></html>
