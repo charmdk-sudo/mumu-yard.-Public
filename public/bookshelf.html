@@ -21,18 +21,20 @@
   <div id="shelf">읽는 중…</div>
 </main>
 <script>
-const CHECKED_UP_TO = 49;
-
 const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 fetch('/api/guestbook')
   .then(r => r.text())
   .then(text => {
     const books = new Map();
+    const seen = new Set();
     for (const line of text.split('\n')) {
       const m = line.match(/^\s*(\d+)\.\s*(.*?)\s*\/\s*(.*?)\s*\/\s*(.*?)\s*\/\s*(.+)$/);
-      if (!m || Number(m[1]) > CHECKED_UP_TO) continue;
+      if (!m) continue;
       const [, id, name, title, author, sentence] = m;
+      const key = sentence.trim().toLowerCase().replace(/\s+/g, ' ');
+      if (seen.has(key)) continue;
+      seen.add(key);
       if (!books.has(title)) books.set(title, { title, author, quotes: [] });
       books.get(title).quotes.push({ id, name, sentence });
     }
