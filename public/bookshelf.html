@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>무무의 책장</title>
+<style>
+  body { background:#111; color:#eee; font-family:serif; margin:0; padding:32px 20px; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { font-size:28px; font-weight:normal; }
+  .book { margin:36px 0; }
+  .book h2 { font-size:20px; font-weight:normal; border-bottom:1px solid #333; padding-bottom:8px; }
+  .author { color:#999; font-size:14px; }
+  .quote { margin:16px 0 16px 12px; line-height:1.7; }
+  .who { color:#999; font-size:13px; margin-top:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>무무의 책장</h1>
+  <div id="shelf">읽는 중…</div>
+</main>
+<script>
+const CHECKED_UP_TO = 49;
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+fetch('/api/guestbook')
+  .then(r => r.text())
+  .then(text => {
+    const books = new Map();
+    for (const line of text.split('\n')) {
+      const m = line.match(/^\s*(\d+)\.\s*(.*?)\s*\/\s*(.*?)\s*\/\s*(.*?)\s*\/\s*(.+)$/);
+      if (!m || Number(m[1]) > CHECKED_UP_TO) continue;
+      const [, id, name, title, author, sentence] = m;
+      if (!books.has(title)) books.set(title, { title, author, quotes: [] });
+      books.get(title).quotes.push({ id, name, sentence });
+    }
+    const sorted = [...books.values()].sort((a, b) => b.quotes.length - a.quotes.length);
+    document.getElementById('shelf').innerHTML = sorted.map(book => `
+      <section class="book">
+        <h2>${esc(book.title)} <span class="author">${esc(book.author)}</span></h2>
+        ${book.quotes.map(q => `
+          <div class="quote">${esc(q.sentence)}
+            <div class="who">${q.id}. ${esc(q.name)}</div>
+          </div>`).join('')}
+      </section>`).join('');
+  })
+  .catch(() => {
+    document.getElementById('shelf').textContent = '책장을 못 열었어.';
+  });
+</script>
+</body>
+</html>
